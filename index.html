@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="学习日记">
+<title>学习日记 · 英语&斯语</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1a1714;--paper:#f5f0e8;--paper2:#ede8dc;--border:#d0c8b8;--muted:#7a7268;--en:#1a5276;--en-bg:#d6eaf8;--sw:#1e8449;--sw-bg:#d5f5e3;--sport:#7d3c98;--sport-bg:#e8daef;--accent:#c0392b;--gold:#b8860b;--gold-bg:#fef9c3;--radius:10px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Serif SC',serif;background:var(--paper);color:var(--ink);min-height:100vh;padding-bottom:80px}
+.nav{position:sticky;top:0;z-index:100;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem}
+.nav-title{font-size:1rem;font-weight:700;letter-spacing:.05em}
+.nav-date{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:#aaa}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--ink);display:flex;z-index:100;border-top:1px solid #333}
+.tab{flex:1;padding:.7rem .5rem .5rem;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:#888;border:none;background:none;font-family:'Noto Serif SC',serif;font-size:.62rem;transition:color .15s}
+.tab.active{color:#f0c040}
+.tab-icon{font-size:1.2rem;line-height:1}
+.page{display:none;padding:1rem}
+.page.active{display:block}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1rem;margin-bottom:.75rem}
+.stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;margin-bottom:.75rem}
+.stat-card{background:var(--paper2);border:1px solid var(--border);border-radius:var(--radius);padding:.75rem;text-align:center}
+.stat-num{font-size:1.6rem;font-weight:700;color:var(--ink)}
+.stat-label{font-size:.68rem;color:var(--muted);margin-top:2px;font-family:'JetBrains Mono',monospace}
+.today-bar{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--paper);border-radius:var(--radius);padding:.75rem 1rem;margin-bottom:.75rem}
+.today-mins{font-size:1.8rem;font-weight:700}
+.today-label{font-size:.7rem;color:#aaa;font-family:'JetBrains Mono',monospace}
+.today-breakdown{text-align:right;font-size:.73rem;color:#ccc;line-height:1.8}
+.btn-row-main{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.75rem}
+.btn-quick{width:100%;border:none;border-radius:var(--radius);padding:.8rem;font-size:.9rem;font-family:'Noto Serif SC',serif;font-weight:600;cursor:pointer;letter-spacing:.03em}
+.btn-study{background:var(--gold);color:#fff}
+.btn-sport{background:var(--sport);color:#fff}
+.btn-quick:active{opacity:.85}
+.session{display:flex;align-items:flex-start;gap:.75rem;padding:.75rem 0;border-bottom:1px dashed var(--border)}
+.session:last-child{border-bottom:none}
+.session-dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.dot-en{background:var(--en)}.dot-sw{background:var(--sw)}.dot-both{background:var(--gold)}.dot-sport{background:var(--sport)}
+.session-body{flex:1}
+.session-header{display:flex;justify-content:space-between;align-items:baseline}
+.session-subject{font-size:.85rem;font-weight:600}
+.session-time{font-family:'JetBrains Mono',monospace;font-size:.73rem;color:var(--muted)}
+.session-content{font-size:.8rem;color:var(--muted);margin-top:2px;line-height:1.5}
+.session-del{background:none;border:none;cursor:pointer;color:var(--border);font-size:1.1rem;padding:0 4px}
+.session-del:hover{color:var(--accent)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--paper);border-radius:var(--radius) var(--radius) 0 0;padding:1.25rem 1rem 2.5rem;width:100%;max-width:500px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:1rem;font-weight:700;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center}
+.modal-close{background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);line-height:1}
+.form-group{margin-bottom:.85rem}
+.form-group label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:.3rem;font-family:'JetBrains Mono',monospace}
+.form-group input,.form-group select,.form-group textarea{width:100%;border:1px solid var(--border);border-radius:6px;padding:.65rem .75rem;font-size:.95rem;font-family:'Noto Serif SC',serif;background:#fff;color:var(--ink);outline:none;-webkit-appearance:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--gold)}
+.form-group textarea{resize:vertical;min-height:70px}
+.subject-tabs{display:flex;gap:.4rem;flex-wrap:wrap}
+.subject-tab{flex:1;min-width:70px;padding:.55rem .4rem;border-radius:6px;border:2px solid var(--border);background:#fff;font-size:.82rem;font-family:'Noto Serif SC',serif;cursor:pointer;text-align:center;transition:all .15s;white-space:nowrap}
+.subject-tab.sel-en{border-color:var(--en);background:var(--en-bg);color:var(--en);font-weight:700}
+.subject-tab.sel-sw{border-color:var(--sw);background:var(--sw-bg);color:var(--sw);font-weight:700}
+.subject-tab.sel-both{border-color:var(--gold);background:var(--gold-bg);color:var(--gold);font-weight:700}
+.sport-types{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.sport-type-btn{padding:.5rem .3rem;border-radius:6px;border:2px solid var(--border);background:#fff;font-size:.82rem;font-family:'Noto Serif SC',serif;cursor:pointer;text-align:center;transition:all .15s}
+.sport-type-btn.sel{border-color:var(--sport);background:var(--sport-bg);color:var(--sport);font-weight:700}
+.btn-save-row{display:flex;gap:.5rem;margin-top:1rem}
+.btn-primary{flex:1;background:var(--ink);color:var(--paper);border:none;border-radius:6px;padding:.8rem;font-size:.95rem;font-family:'Noto Serif SC',serif;font-weight:600;cursor:pointer}
+.btn-secondary{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:.8rem 1rem;font-size:.95rem;font-family:'Noto Serif SC',serif;cursor:pointer}
+.task-item{display:flex;align-items:center;gap:.6rem;padding:.6rem .5rem;border-radius:6px;cursor:pointer;margin-bottom:.2rem}
+.task-item:active{background:var(--paper2)}
+.task-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--sw);cursor:pointer;flex-shrink:0}
+.task-name{flex:1;font-size:.83rem;line-height:1.4}
+.task-mins-badge{font-family:'JetBrains Mono',monospace;font-size:.68rem;background:var(--paper2);border:1px solid var(--border);padding:2px 6px;border-radius:4px;color:var(--muted);flex-shrink:0}
+.section-hd{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:1rem 0 .5rem;display:flex;justify-content:space-between;align-items:center}
+.streak-badge{display:inline-flex;align-items:center;gap:4px;background:#f0c040;color:var(--ink);border-radius:99px;padding:3px 10px;font-weight:700;font-size:.82rem}
+.badge{display:inline-block;font-size:.68rem;padding:2px 8px;border-radius:99px;font-family:'JetBrains Mono',monospace}
+.badge-en{background:var(--en-bg);color:var(--en)}
+.badge-sw{background:var(--sw-bg);color:var(--sw)}
+.badge-sport{background:var(--sport-bg);color:var(--sport)}
+.badge-gold{background:var(--gold-bg);color:var(--gold)}
+.badge-done{background:#d5f5e3;color:#1e8449}
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:.5rem}
+.hm{aspect-ratio:1;border-radius:3px;background:var(--paper2);border:1px solid var(--border)}
+.hm.low{background:#9FE1CB;border-color:#5DCAA5}
+.hm.mid{background:#5DCAA5;border-color:#1D9E75}
+.hm.high{background:#1D9E75;border-color:#0F6E56}
+.hm.today{outline:2px solid var(--gold);outline-offset:1px}
+.hm-legend{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted)}
+.hm-dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.pbar-wrap{background:var(--paper2);border-radius:99px;height:6px;overflow:hidden;margin-top:4px}
+.pbar{height:6px;border-radius:99px;background:var(--gold);transition:width .4s}
+.pbar.en{background:var(--en)}.pbar.sw{background:var(--sw)}.pbar.sport{background:var(--sport)}
+.day-entry{background:#fff;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:.75rem;overflow:hidden}
+.day-header{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;background:var(--paper2);border-bottom:1px solid var(--border);cursor:pointer;-webkit-user-select:none}
+.day-date{font-weight:700;font-size:.9rem}
+.day-meta{font-family:'JetBrains Mono',monospace;font-size:.73rem;color:var(--muted);display:flex;gap:.6rem;align-items:center}
+.day-body{padding:.75rem 1rem;display:none}
+.empty{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.88rem;line-height:1.8}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:.6rem 1.2rem;border-radius:99px;font-size:.85rem;opacity:0;transition:all .3s;z-index:300;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.divider{height:1px;background:var(--border);margin:.5rem 0}
+.sport-summary{display:flex;align-items:center;gap:.5rem;background:var(--sport-bg);border-radius:6px;padding:.5rem .75rem;margin-bottom:.5rem;font-size:.83rem;color:var(--sport)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div>
+    <div class="nav-title">学习 &amp; 运动日记</div>
+    <div class="nav-date" id="nav-date"></div>
+  </div>
+  <div class="streak-badge" id="streak-badge">🔥 0天</div>
+</nav>
+
+<!-- PAGE: TODAY -->
+<div class="page active" id="page-today">
+  <div class="today-bar">
+    <div>
+      <div class="today-mins" id="today-total-mins">0 分钟</div>
+      <div class="today-label">今日学习时间</div>
+    </div>
+    <div class="today-breakdown" id="today-breakdown">英语 0分<br>斯语 0分<br>运动 0分</div>
+  </div>
+
+  <div class="btn-row-main">
+    <button class="btn-quick btn-study" onclick="openModal('study')">＋ 随学随记</button>
+    <button class="btn-quick btn-sport" onclick="openModal('sport')">＋ 记录运动</button>
+  </div>
+
+  <div class="section-hd"><span>今日计划</span><span id="task-rate-label">0 / 5</span></div>
+  <div class="card" style="padding:.75rem">
+    <div class="pbar-wrap" style="margin-bottom:.75rem"><div class="pbar" id="task-pbar" style="width:0%"></div></div>
+    <div id="task-checklist"></div>
+  </div>
+
+  <div class="section-hd">今日记录</div>
+  <div class="card" id="today-sessions">
+    <div class="empty">还没有记录<br>点上方按钮开始记录</div>
+  </div>
+</div>
+
+<!-- PAGE: STATS -->
+<div class="page" id="page-stats">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num" id="st-streak">0</div><div class="stat-label">连续打卡（天）</div></div>
+    <div class="stat-card"><div class="stat-num" id="st-total-days">0</div><div class="stat-label">累计学习天数</div></div>
+    <div class="stat-card"><div class="stat-num" id="st-week-mins">0</div><div class="stat-label">本周学习分钟</div></div>
+    <div class="stat-card"><div class="stat-num" id="st-sport-days">0</div><div class="stat-label">累计运动天数</div></div>
+  </div>
+
+  <div class="section-hd">最近28天学习打卡</div>
+  <div class="card">
+    <div class="heatmap-grid" id="heatmap"></div>
+    <div class="hm-legend">
+      <span class="hm-dot" style="background:#9FE1CB"></span>&lt;30分
+      <span class="hm-dot" style="background:#5DCAA5"></span>30-60分
+      <span class="hm-dot" style="background:#1D9E75"></span>&gt;60分
+    </div>
+  </div>
+
+  <div class="section-hd">学习时间分布</div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:3px"><span style="color:var(--en)">英语</span><span id="en-mins-label">0 分钟</span></div>
+    <div class="pbar-wrap" style="margin-bottom:.75rem"><div class="pbar en" id="en-pbar" style="width:33%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:3px"><span style="color:var(--sw)">斯语</span><span id="sw-mins-label">0 分钟</span></div>
+    <div class="pbar-wrap" style="margin-bottom:.75rem"><div class="pbar sw" id="sw-pbar" style="width:33%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:3px"><span style="color:var(--sport)">运动</span><span id="sport-mins-label">0 分钟</span></div>
+    <div class="pbar-wrap"><div class="pbar sport" id="sport-pbar" style="width:33%"></div></div>
+  </div>
+</div>
+
+<!-- PAGE: HISTORY -->
+<div class="page" id="page-history">
+  <div class="section-hd">历史记录（点击展开）</div>
+  <div id="history-list"></div>
+</div>
+
+<!-- Bottom tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('today',this)"><span class="tab-icon">📝</span>今日</button>
+  <button class="tab" onclick="switchTab('stats',this)"><span class="tab-icon">📊</span>统计</button>
+  <button class="tab" onclick="switchTab('history',this)"><span class="tab-icon">📅</span>历史</button>
+</div>
+
+<!-- Study Modal -->
+<div class="modal-overlay" id="study-modal">
+  <div class="modal">
+    <div class="modal-title">随学随记 📖<button class="modal-close" onclick="closeModal('study')">✕</button></div>
+    <div class="form-group">
+      <label>学科</label>
+      <div class="subject-tabs" id="subject-tabs">
+        <button class="subject-tab sel-en" onclick="setSubject('en',this)">🇬🇧 英语</button>
+        <button class="subject-tab" onclick="setSubject('sw',this)">🌍 斯语</button>
+        <button class="subject-tab" onclick="setSubject('both',this)">两者都有</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>学习时间（分钟）</label>
+      <input type="number" id="l-mins" min="1" max="600" placeholder="例：30">
+    </div>
+    <div class="form-group">
+      <label>学了什么内容</label>
+      <textarea id="l-content" placeholder="例：新思维第3章名词练习，做了Exercise 1.2全部23道题，理解了可数不可数名词的区别..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>难点或备注（可选）</label>
+      <textarea id="l-notes" placeholder="例：名词类系统还不熟，明天要复习第4章..."></textarea>
+    </div>
+    <div class="btn-save-row">
+      <button class="btn-secondary" onclick="closeModal('study')">取消</button>
+      <button class="btn-primary" onclick="saveStudy()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sport Modal -->
+<div class="modal-overlay" id="sport-modal">
+  <div class="modal">
+    <div class="modal-title">记录运动 💪<button class="modal-close" onclick="closeModal('sport')">✕</button></div>
+    <div class="form-group">
+      <label>运动类型</label>
+      <div class="sport-types" id="sport-types">
+        <button class="sport-type-btn" onclick="setSport('跑步',this)">🏃 跑步</button>
+        <button class="sport-type-btn" onclick="setSport('步行',this)">🚶 步行</button>
+        <button class="sport-type-btn" onclick="setSport('骑车',this)">🚴 骑车</button>
+        <button class="sport-type-btn" onclick="setSport('游泳',this)">🏊 游泳</button>
+        <button class="sport-type-btn" onclick="setSport('健身',this)">🏋️ 健身</button>
+        <button class="sport-type-btn" onclick="setSport('瑜伽',this)">🧘 瑜伽</button>
+        <button class="sport-type-btn" onclick="setSport('足球',this)">⚽ 足球</button>
+        <button class="sport-type-btn" onclick="setSport('篮球',this)">🏀 篮球</button>
+        <button class="sport-type-btn" onclick="setSport('其他',this)">✨ 其他</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>运动时长（分钟）</label>
+      <input type="number" id="s-mins" min="1" max="600" placeholder="例：45">
+    </div>
+    <div class="form-group">
+      <label>备注（可选，如距离、组数等）</label>
+      <textarea id="s-notes" placeholder="例：跑步5公里，用时28分钟，感觉不错..."></textarea>
+    </div>
+    <div class="btn-save-row">
+      <button class="btn-secondary" onclick="closeModal('sport')">取消</button>
+      <button class="btn-primary" onclick="saveSport()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='study-diary-v3';
+let curSubject='en', curSport='';
+
+const TASKS=[
+  {id:'en-vocab',label:'英语词汇 · Vocabulary in Use',mins:20,type:'en'},
+  {id:'en-listen',label:'英语听力 · 新概念第二册',mins:20,type:'en'},
+  {id:'en-grammar',label:'英语语法 · 新思维初级',mins:20,type:'en'},
+  {id:'sw-grammar',label:'斯语语法 · Mpiranya教材',mins:15,type:'sw'},
+  {id:'sw-reading',label:'斯语阅读 · BBC Swahili',mins:15,type:'sw'},
+];
+
+const SPORT_ICONS={'跑步':'🏃','步行':'🚶','骑车':'🚴','游泳':'🏊','健身':'🏋️','瑜伽':'🧘','足球':'⚽','篮球':'🏀','其他':'✨'};
+
+function todayKey(){return new Date().toISOString().slice(0,10)}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function persist(d){localStorage.setItem(KEY,JSON.stringify(d))}
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
+
+function switchTab(n,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+n).classList.add('active');
+  btn.classList.add('active');
+  if(n==='stats')renderStats();
+  if(n==='history')renderHistory();
+}
+
+function openModal(t){document.getElementById(t+'-modal').classList.add('open')}
+function closeModal(t){document.getElementById(t+'-modal').classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')}));
+
+function setSubject(s,btn){
+  curSubject=s;
+  document.querySelectorAll('#subject-tabs .subject-tab').forEach(b=>b.className='subject-tab');
+  btn.className='subject-tab sel-'+s;
+}
+
+function setSport(s,btn){
+  curSport=s;
+  document.querySelectorAll('#sport-types .sport-type-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function saveStudy(){
+  const mins=parseInt(document.getElementById('l-mins').value);
+  const content=document.getElementById('l-content').value.trim();
+  const notes=document.getElementById('l-notes').value.trim();
+  if(!mins||mins<1){toast('请填写学习时间！');return}
+  if(!content){toast('请填写学了什么内容！');return}
+  const data=load();const key=todayKey();
+  if(!data[key])data[key]={sessions:[],tasks:[]};
+  const now=new Date();
+  const t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  data[key].sessions.push({id:Date.now(),type:'study',subject:curSubject,mins,content,notes,time:t});
+  persist(data);closeModal('study');
+  document.getElementById('l-mins').value='';
+  document.getElementById('l-content').value='';
+  document.getElementById('l-notes').value='';
+  curSubject='en';
+  document.querySelectorAll('#subject-tabs .subject-tab').forEach((b,i)=>b.className='subject-tab'+(i===0?' sel-en':''));
+  renderToday();toast('学习记录已保存 💪');
+}
+
+function saveSport(){
+  const mins=parseInt(document.getElementById('s-mins').value);
+  const notes=document.getElementById('s-notes').value.trim();
+  if(!curSport){toast('请选择运动类型！');return}
+  if(!mins||mins<1){toast('请填写运动时长！');return}
+  const data=load();const key=todayKey();
+  if(!data[key])data[key]={sessions:[],tasks:[]};
+  const now=new Date();
+  const t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  data[key].sessions.push({id:Date.now(),type:'sport',sport:curSport,mins,notes,time:t});
+  persist(data);closeModal('sport');
+  document.getElementById('s-mins').value='';
+  document.getElementById('s-notes').value='';
+  curSport='';
+  document.querySelectorAll('#sport-types .sport-type-btn').forEach(b=>b.classList.remove('sel'));
+  renderToday();toast('运动记录已保存 🎉');
+}
+
+function deleteSession(dateKey,id){
+  const data=load();
+  if(!data[dateKey])return;
+  data[dateKey].sessions=data[dateKey].sessions.filter(s=>s.id!==id);
+  persist(data);renderToday();
+}
+
+function toggleTask(id){
+  const data=load();const key=todayKey();
+  if(!data[key])data[key]={sessions:[],tasks:[]};
+  const tasks=data[key].tasks;
+  const idx=tasks.indexOf(id);
+  if(idx>=0)tasks.splice(idx,1);else tasks.push(id);
+  persist(data);renderToday();
+}
+
+function renderToday(){
+  const key=todayKey();
+  const data=load();
+  const day=data[key]||{sessions:[],tasks:[]};
+  const sessions=day.sessions||[];
+  const doneTasks=day.tasks||[];
+
+  let enM=0,swM=0,sportM=0;
+  sessions.forEach(s=>{
+    if(s.type==='sport'){sportM+=s.mins;return}
+    if(s.subject==='en')enM+=s.mins;
+    else if(s.subject==='sw')swM+=s.mins;
+    else{enM+=Math.floor(s.mins/2);swM+=Math.floor(s.mins/2)}
+  });
+  const studyTotal=enM+swM;
+  document.getElementById('today-total-mins').textContent=studyTotal+' 分钟';
+  document.getElementById('today-breakdown').innerHTML=`英语 ${enM}分<br>斯语 ${swM}分<br>运动 ${sportM}分`;
+
+  const taskEl=document.getElementById('task-checklist');
+  taskEl.innerHTML=TASKS.map(t=>`
+    <label class="task-item">
+      <input type="checkbox" ${doneTasks.includes(t.id)?'checked':''} onchange="toggleTask('${t.id}')">
+      <span class="task-name" style="color:${t.type==='en'?'var(--en)':'var(--sw)'}">${t.label}</span>
+      <span class="task-mins-badge">${t.mins}min</span>
+    </label>`).join('');
+
+  const rate=Math.round((doneTasks.length/TASKS.length)*100);
+  document.getElementById('task-pbar').style.width=rate+'%';
+  document.getElementById('task-rate-label').textContent=doneTasks.length+' / '+TASKS.length;
+
+  const sessEl=document.getElementById('today-sessions');
+  if(sessions.length===0){sessEl.innerHTML='<div class="empty">还没有记录<br>点上方按钮开始记录</div>';return}
+
+  sessEl.innerHTML=sessions.map(s=>{
+    if(s.type==='sport'){
+      const icon=SPORT_ICONS[s.sport]||'✨';
+      return`<div class="session">
+        <div class="session-dot dot-sport"></div>
+        <div class="session-body">
+          <div class="session-header">
+            <span class="session-subject">${icon} ${s.sport} · ${s.mins}分钟</span>
+            <span style="display:flex;align-items:center;gap:4px">
+              <span class="session-time">${s.time||''}</span>
+              <button class="session-del" onclick="deleteSession('${key}',${s.id})">×</button>
+            </span>
+          </div>
+          ${s.notes?`<div class="session-content">${s.notes}</div>`:''}
+        </div>
+      </div>`;
+    }
+    const label=s.subject==='en'?'🇬🇧 英语':s.subject==='sw'?'🌍 斯语':'英语+斯语';
+    const dotCls=s.subject==='en'?'dot-en':s.subject==='sw'?'dot-sw':'dot-both';
+    return`<div class="session">
+      <div class="session-dot ${dotCls}"></div>
+      <div class="session-body">
+        <div class="session-header">
+          <span class="session-subject">${label} · ${s.mins}分钟</span>
+          <span style="display:flex;align-items:center;gap:4px">
+            <span class="session-time">${s.time||''}</span>
+            <button class="session-del" onclick="deleteSession('${key}',${s.id})">×</button>
+          </span>
+        </div>
+        <div class="session-content">${s.content}</div>
+        ${s.notes?`<div class="session-content" style="color:var(--gold);margin-top:2px">📌 ${s.notes}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function calcStreak(){
+  const data=load();let streak=0;
+  const d=new Date();
+  while(true){
+    const k=d.toISOString().slice(0,10);
+    const day=data[k];
+    if(day&&((day.sessions||[]).length>0||(day.tasks||[]).length>0)){streak++;d.setDate(d.getDate()-1)}else break;
+  }
+  return streak;
+}
+
+function renderStats(){
+  const data=load();
+  const streak=calcStreak();
+  document.getElementById('streak-badge').textContent='🔥 '+streak+'天';
+  document.getElementById('st-streak').textContent=streak;
+
+  const keys=Object.keys(data);
+  const studyDays=keys.filter(k=>(data[k].sessions||[]).some(s=>s.type==='study')).length;
+  const sportDays=keys.filter(k=>(data[k].sessions||[]).some(s=>s.type==='sport')).length;
+  document.getElementById('st-total-days').textContent=studyDays;
+  document.getElementById('st-sport-days').textContent=sportDays;
+
+  let enT=0,swT=0,sportT=0;
+  keys.forEach(k=>{
+    (data[k].sessions||[]).forEach(s=>{
+      if(s.type==='sport'){sportT+=s.mins;return}
+      if(s.subject==='en')enT+=s.mins;
+      else if(s.subject==='sw')swT+=s.mins;
+      else{enT+=Math.floor(s.mins/2);swT+=Math.floor(s.mins/2)}
+    });
+  });
+
+  const wStart=new Date();wStart.setDate(wStart.getDate()-wStart.getDay());
+  const wKey=wStart.toISOString().slice(0,10);
+  let weekM=0;
+  keys.filter(k=>k>=wKey).forEach(k=>{
+    (data[k].sessions||[]).filter(s=>s.type==='study').forEach(s=>weekM+=s.mins);
+  });
+  document.getElementById('st-week-mins').textContent=weekM;
+
+  document.getElementById('en-mins-label').textContent=enT+' 分钟';
+  document.getElementById('sw-mins-label').textContent=swT+' 分钟';
+  document.getElementById('sport-mins-label').textContent=sportT+' 分钟';
+  const total=enT+swT+sportT||1;
+  document.getElementById('en-pbar').style.width=Math.round(enT/total*100)+'%';
+  document.getElementById('sw-pbar').style.width=Math.round(swT/total*100)+'%';
+  document.getElementById('sport-pbar').style.width=Math.round(sportT/total*100)+'%';
+
+  const hm=document.getElementById('heatmap');
+  const today=todayKey();
+  const d=new Date();d.setDate(d.getDate()-27);
+  let cells='';
+  for(let i=0;i<28;i++){
+    const k=d.toISOString().slice(0,10);
+    const m=(data[k]?.sessions||[]).filter(s=>s.type==='study').reduce((a,b)=>a+b.mins,0);
+    let cls='hm';
+    if(m>=60)cls+=' high';else if(m>=30)cls+=' mid';else if(m>0)cls+=' low';
+    if(k===today)cls+=' today';
+    cells+=`<div class="${cls}" title="${k}: ${m}分钟"></div>`;
+    d.setDate(d.getDate()+1);
+  }
+  hm.innerHTML=cells;
+}
+
+function renderHistory(){
+  const data=load();
+  const keys=Object.keys(data).sort((a,b)=>b.localeCompare(a));
+  const el=document.getElementById('history-list');
+  if(keys.length===0){el.innerHTML='<div class="empty">还没有历史记录</div>';return}
+  el.innerHTML=keys.map(key=>{
+    const day=data[key];
+    const sessions=day.sessions||[];
+    const tasks=day.tasks||[];
+    if(sessions.length===0&&tasks.length===0)return'';
+    let enM=0,swM=0,sportM=0;
+    sessions.forEach(s=>{
+      if(s.type==='sport'){sportM+=s.mins;return}
+      if(s.subject==='en')enM+=s.mins;
+      else if(s.subject==='sw')swM+=s.mins;
+      else{enM+=Math.floor(s.mins/2);swM+=Math.floor(s.mins/2)}
+    });
+    const studyTotal=enM+swM;
+    const rate=Math.round((tasks.length/TASKS.length)*100);
+    const rateColor=rate>=80?'#1e8449':rate>=40?'var(--gold)':'var(--accent)';
+    const rateBg=rate>=80?'#d5f5e3':rate>=40?'var(--gold-bg)':'#fde8e8';
+    const sessHTML=sessions.map(s=>{
+      if(s.type==='sport'){
+        const icon=SPORT_ICONS[s.sport]||'✨';
+        return`<div class="session"><div class="session-dot dot-sport"></div><div class="session-body">
+          <div class="session-header"><span class="session-subject">${icon} ${s.sport} · ${s.mins}分钟</span><span class="session-time">${s.time||''}</span></div>
+          ${s.notes?`<div class="session-content">${s.notes}</div>`:''}
+        </div></div>`;
+      }
+      const label=s.subject==='en'?'🇬🇧 英语':s.subject==='sw'?'🌍 斯语':'英语+斯语';
+      const dotCls=s.subject==='en'?'dot-en':s.subject==='sw'?'dot-sw':'dot-both';
+      return`<div class="session"><div class="session-dot ${dotCls}"></div><div class="session-body">
+        <div class="session-header"><span class="session-subject">${label} · ${s.mins}分钟</span><span class="session-time">${s.time||''}</span></div>
+        <div class="session-content">${s.content||''}</div>
+        ${s.notes?`<div class="session-content" style="color:var(--gold);margin-top:2px">📌 ${s.notes}</div>`:''}
+      </div></div>`;
+    }).join('');
+    return`<div class="day-entry">
+      <div class="day-header" onclick="const b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">
+        <span class="day-date">${key}</span>
+        <div class="day-meta">
+          ${studyTotal>0?`<span>📖${studyTotal}分</span>`:''}
+          ${sportM>0?`<span>💪${sportM}分</span>`:''}
+          <span style="background:${rateBg};color:${rateColor};padding:2px 8px;border-radius:99px;font-size:.68rem">${rate}%</span>
+        </div>
+      </div>
+      <div class="day-body">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.75rem">
+          ${enM>0?`<span class="badge badge-en">英语 ${enM}分</span>`:''}
+          ${swM>0?`<span class="badge badge-sw">斯语 ${swM}分</span>`:''}
+          ${sportM>0?`<span class="badge badge-sport">运动 ${sportM}分</span>`:''}
+          ${tasks.length>0?`<span class="badge badge-done">计划 ${tasks.length}/${TASKS.length}</span>`:''}
+        </div>
+        <div class="pbar-wrap" style="margin-bottom:.75rem"><div class="pbar" style="width:${rate}%"></div></div>
+        ${sessHTML}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateNav(){
+  const now=new Date();
+  const days=['日','一','二','三','四','五','六'];
+  document.getElementById('nav-date').textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 · 周'+days[now.getDay()];
+}
+
+updateNav();
+renderToday();
+renderStats();
+</script>
+</body>
+</html>
